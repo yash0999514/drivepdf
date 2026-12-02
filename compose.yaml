@@ -1,0 +1,48 @@
+name: drivepdf-local
+x-engine: &engine
+  build: .
+  environment:
+    DATABASE_URL: postgresql://drivepdf:drivepdf-local@db:5432/drivepdf
+    CELERY_BROKER_URL: redis://redis:6379/0
+    DRIVEPDF_DATA: /data
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+    WORKSPACE_MINUTES: ${WORKSPACE_MINUTES:-60}
+  volumes:
+    - documents:/data
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: drivepdf, POSTGRES_USER: drivepdf, POSTGRES_PASSWORD: drivepdf-local}
+    volumes: [metadata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U drivepdf"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    <<: *engine
+    ports: ["127.0.0.1:${DRIVEPDF_PORT:-3000}:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+  worker:
+    <<: *engine
+    command: [celery, -A, backend.queue_app:celery, worker, --loglevel=warning, --concurrency=1]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  documents:
+  metadata:

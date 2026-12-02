@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>DrivePDF</title>
+  <meta name="description" content="A simple web app to edit, join, split, and chat with your PDFs.">
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/style.css?v=5">
+</head>
+<body class="auth-only">
+  <a class="skip" href="#main">Skip to main area</a>
+  <div id="shell">
+    <aside id="side">
+      <a class="brand" href="#home"><img src="/assets/mark.svg" alt="">Drive<span>PDF</span></a>
+      <button class="newchat" data-act="new"><i data-icon="plus"></i>New chat</button>
+      <div class="navlabel">Menu</div>
+      <nav aria-label="Main menu">
+        <button data-act="home"><i data-icon="home"></i>Overview</button>
+        <button data-act="tools"><i data-icon="tools"></i>All tools</button>
+        <button data-act="files"><i data-icon="files"></i>My files <span id="file-count"></span></button>
+        <button data-act="history"><i data-icon="history"></i>Activity</button>
+        <button data-act="workflows"><i data-icon="workflow"></i>Workflows</button>
+      </nav>
+      <div id="recent-nav"></div>
+      <div class="sidefoot">
+        <button class="navlike" data-act="settings"><i data-icon="settings"></i>Settings</button>
+        <div class="guest">
+          <div class="avatar"><i data-icon="user"></i></div>
+          <div class="guest-info">
+            <b id="user-name">Account</b>
+            <small id="user-email" class="ellipsis">Signed in</small>
+          </div>
+          <button class="bare" data-act="logout" title="Sign out" aria-label="Sign out"><i data-icon="logout"></i></button>
+        </div>
+      </div>
+    </aside>
+    <div class="veil" data-act="menu"></div>
+    <div class="surface">
+      <header class="top">
+        <div class="crumb">
+          <button class="bare" data-act="menu" aria-label="Toggle sidebar"><i data-icon="menu"></i></button>
+          <span>Workspace</span>
+          <i data-icon="chevron"></i>
+          <strong id="section">Overview</strong>
+        </div>
+        <a class="brand auth-brand" href="#home"><img src="/assets/mark.svg" alt="">Drive<span>PDF</span></a>
+        <div class="top-actions">
+          <span class="local"><span></span>Signed in</span>
+          <button id="theme" class="bare" data-act="theme" aria-label="Switch theme"><i data-icon="moon"></i></button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <input id="uploads" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" hidden>
+  <dialog id="dialog"><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script type="module" src="/app.js?v=6"></script>
+</body>
+</html>

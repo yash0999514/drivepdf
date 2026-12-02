@@ -1,0 +1,17 @@
+.venv
+.env
+__pycache__
+**/__pycache__
+local-data
+test-results
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+.git
+
+__MACOSX
+**/._*
+.env.*
+.pdfpilot
+.drivepdf

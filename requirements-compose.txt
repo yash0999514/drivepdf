@@ -1,0 +1,3 @@
+-r requirements.txt
+celery[redis]>=5.4,<6
+psycopg[binary]>=3.2,<4
