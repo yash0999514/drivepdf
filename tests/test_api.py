@@ -1,3 +1,4 @@
+import json
 import os
 from unittest.mock import patch
 import tempfile
@@ -130,12 +131,34 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(res.content.startswith(b"\x89PNG"))
         self.assertEqual(f["pages"], 2)
 
+    def test_chat_csv_download(self):
+        with pdf.open() as table:
+            page = table.new_page()
+            for x in (50, 150, 250):
+                page.draw_line((x, 50), (x, 150))
+            for y in (50, 100, 150):
+                page.draw_line((50, y), (250, y))
+            for x, y, text in [(65, 80, "Seat"), (165, 80, "Count"), (65, 130, "Window"), (165, 130, "7")]:
+                page.insert_text((x, y), text)
+            self.client.post(self.p + "/documents", files={"file": ("seats.pdf", table.tobytes(), "application/pdf")}).raise_for_status()
+        refs = [self.source(self.files()[0])]
+        plan = self.client.post(self.p + "/chat", json={"files": refs, "text": "Convert to CSV"})
+        plan.raise_for_status()
+        key, job = self.runjob(refs, plan.json()["steps"])
+        self.assertEqual(job["status"], "review", job)
+        response = self.client.get(f"{self.p}/jobs/{key}/download")
+        response.raise_for_status()
+        self.assertEqual(response.headers["content-type"].split(";")[0], "text/csv")
+        self.assertIn(".csv", response.headers["content-disposition"])
+        self.assertIn("Window,7", response.content.decode("utf-8-sig"))
+
     def test_integrated_chat_and_workflow(self):
         self.upload()
         self.upload("reading-list.pdf")
         refs = [self.source(f) for f in self.files()[::-1]]
         plan = self.client.post(self.p + "/chat", json={"files": refs, "text": "Merge PDFs then add page numbers"})
         plan.raise_for_status()
+        self.assertEqual(plan.json()["text"], "Merge PDFs → Add Page Numbers")
         key, j = self.runjob(refs, plan.json()["steps"])
         self.assertEqual(j["status"], "review", j)
         url = self.p + "/jobs/" + key
@@ -144,6 +167,8 @@ class ApiTests(unittest.TestCase):
             self.assertIn("Reading List", d[2].get_text())
         self.client.post(url + "/approve").raise_for_status()
         self.client.post(url + "/approve").raise_for_status()
+        history = self.client.get(self.p + "/workspace").json()["messages"]
+        self.assertEqual(json.loads(history[-1]["body"])["text"], plan.json()["text"])
         first = refs[0]
         v = self.client.get(self.p + "/documents/" + first["id"] + "/versions").json()
         self.assertEqual(len(v["versions"]), 3)
