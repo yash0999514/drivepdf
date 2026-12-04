@@ -33,7 +33,7 @@ def local(text):
         (r"(?:clear|remove) metadata", "metadata", {}),
         (r"(?:inspect|check)(?: (?:the |this )?(?:document|pdf))?|health check", "health", {}),
         (r"(?:ocr|recognize text)(?: (?:the |this )?pdf)?", "ocr", {}),
-        (r"(?:convert |export )?(?:to |pdf to )(txt|text|png|jpg|docx|word)", "export", None),
+        (r"(?:convert |export )?(?:to |pdf to )(txt|text|png|jpg|docx|word|csv)", "export", None),
         (r"(?:resize|fit)(?: (?:pages|pdf))? to (a4|a3|letter)", "resize", None),
     ]
 
@@ -60,6 +60,17 @@ def local(text):
         if match:
             return {"op": "watermark", "args": {"text": match[1]}}
 
+        match = re.fullmatch(r'highlight(?: text)? ["“]([^"”]+)["”](?: on pages? (all|last|[0-9, –-]+))?', clause, re.I)
+        if match:
+            return {"op": "highlight", "args": {"text": match[1], "pages": match[2] or "all"}}
+
+        match = re.fullmatch(r"crop(?: the)? margins(?: by (\d+) (?:pt|points?))?(?: on pages? (all|last|[0-9, –-]+))?", clause, re.I)
+        if match:
+            args = {"pages": match[2] or "all"}
+            if match[1]:
+                args["margin"] = int(match[1])
+            return {"op": "crop", "args": args}
+
         if re.fullmatch(r"(?:delete|remove)(?: the)? last page|last page delete kar do|आखिरी पेज हटाओ", clause, re.I):
             return {"op": "delete", "args": {"pages": "last"}}
 
@@ -84,7 +95,8 @@ def local(text):
             return {"op": op, "args": {"pages": match[2] or "all"}}
 
         match = re.fullmatch(
-            r"rotate(?: (?:pages? )?(all|last|[0-9, –-]+?))? (?:by )?(90|180|270)(?: degrees?|°)?(?: clockwise)?",
+            r"rotate(?: (?:all pages|pages|(?:pages? )?(all|last|[0-9, –-]+?)))? "
+            r"(?:by )?(90|180|270)(?: degrees?|°)?(?: clockwise)?",
             clause,
             re.I,
         )
@@ -96,9 +108,15 @@ def local(text):
             "or choose a tool from the menu."
         )
 
-    if re.match(r'^(replace|change)\s+["“]', original, re.I):
-        return [parse_clause(original)]
-    clauses = re.split(r"\s+(?:and then|then|and)\s+|\s*;\s*|,\s*(?=[A-Za-z])", original, flags=re.I)
+    # Split only outside quoted text, e.g. Highlight "Terms and conditions" then rotate pages by 90.
+    clauses = []
+    start = 0
+    for token in re.finditer(r'["“][^"”]*["”]|\s+(?:and then|then|and)\s+|\s*;\s*|,\s*(?=[A-Za-z])', original, re.I):
+        if token[0].startswith(('"', '“')):
+            continue
+        clauses.append(original[start:token.start()])
+        start = token.end()
+    clauses.append(original[start:])
     return [parse_clause(clause) for clause in clauses]
 
 

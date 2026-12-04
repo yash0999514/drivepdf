@@ -75,6 +75,7 @@ def main():
             assert len(doc) == 3 and "Field Notes" in doc[0].get_text() and "Reading List" in doc[2].get_text()
         save_btn.click()
         expect(page.get_by_text("Saved to version history", exact=True)).to_be_visible()
+        expect(page.get_by_text("Working on it...", exact=False)).to_have_count(0)
         page.get_by_role("button", name="Versions", exact=True).click()
         page.locator(".job-row").filter(has_text="Original").get_by_role("button", name="Restore").click()
         expect(page.get_by_text("Version restored.", exact=True)).to_be_visible()

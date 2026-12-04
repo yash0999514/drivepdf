@@ -556,6 +556,8 @@ function chatBubblesHTML() {
     items.push(`<div class="bubble"><b>DrivePDF</b><p>${welcome}</p></div>`);
   } else {
     for (const msg of threadMessages.slice(-14)) {
+      // Earlier versions saved a temporary loading message as a permanent reply.
+      if (msg.role === 'assistant' && msg.body.kind === 'plan' && msg.body.text === 'Working on it...') continue;
       const citations = (msg.body.citations || [])
         .map(
           (cite) =>

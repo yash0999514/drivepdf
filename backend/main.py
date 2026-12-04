@@ -603,7 +603,9 @@ def chat(data: ChatPayload, request: Request):
     else:
         steps = planner.gemini(data.text, len(src)) if data.external else planner.local(data.text)
         plan = planner.validate_plan(steps, len(src))
-        reply = {"kind": "plan", "steps": plan, "files": [f.model_dump() for f in data.files], "text": "Working on it..."}
+        # The chat history outlives the job. Only the job card reports live progress.
+        summary = " → ".join(TOOLS[step["op"]]["title"] for step in plan)
+        reply = {"kind": "plan", "steps": plan, "files": [f.model_dump() for f in data.files], "text": summary}
 
     with db() as conn:
         save_message(conn, ws, data.thread, "user", {"text": data.text})
@@ -747,6 +749,7 @@ def job_download(key: str, request: Request):
     media_types = {
         "pdf": "application/pdf",
         "zip": "application/zip",
+        "csv": "text/csv; charset=utf-8",
         "txt": "text/plain; charset=utf-8",
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     }

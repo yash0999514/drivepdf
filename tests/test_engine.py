@@ -265,6 +265,38 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             planner.validate_plan([{"op": "export"}, {"op": "numbers"}], 1)
 
+    def test_rotation_phrases_and_page_selection(self):
+        cases = [
+            ("Rotate pages by 90", "all", "90"),
+            ("Rotate all pages by 90 degrees", "all", "90"),
+            ("Rotate 90 degrees", "all", "90"),
+            ("Rotate pages 1, 3-5 by 270° clockwise", "1, 3-5", "270"),
+            ("Rotate page 2 by 180", "2", "180"),
+            ("Rotate last 90", "last", "90"),
+        ]
+        for phrase, pages, angle in cases:
+            with self.subTest(phrase=phrase):
+                plan = planner.validate_plan(planner.local(phrase), 1)
+                self.assertEqual(plan, [{"op": "rotate", "args": {"pages": pages, "angle": angle}}])
+        with self.assertRaises(ValueError):
+            planner.local("Rotate pages by 45")
+
+    def test_highlight_crop_and_quoted_workflows(self):
+        steps = planner.validate_plan(planner.local('Highlight "Field Notes" then crop margins'), 1)
+        self.assertEqual(steps, [
+            {"op": "highlight", "args": {"text": "Field Notes", "pages": "all"}},
+            {"op": "crop", "args": {"margin": 12, "pages": "all"}},
+        ])
+        steps = planner.validate_plan(planner.local(
+            'Highlight “Terms and conditions, part one” on page 2 then crop margins by 8 pt on pages 1-2'
+        ), 1)
+        self.assertEqual(steps[0]["args"], {"text": "Terms and conditions, part one", "pages": "2"})
+        self.assertEqual(steps[1]["args"], {"margin": 8, "pages": "1-2"})
+        edit = planner.local('Replace "A and B" with "C, then D" on page 1')
+        self.assertEqual(edit[0]["args"], {"old": "A and B", "new": "C, then D", "page": 1})
+        with self.assertRaises(ValueError):
+            planner.validate_plan(planner.local("Crop margins by 250 points"), 1)
+
     def test_citations(self):
         hits = engine.search(self.a, "window seats")["results"]
         self.assertTrue(hits)
